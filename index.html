@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bảng tuần hoàn thông minh</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root{--bg:#050816;--card:rgba(20,26,60,.72);--line:rgba(140,160,255,.25);--tx:#e8ecff;--ac:#7cf3ff}
+    *{box-sizing:border-box}
+    body{margin:0;color:var(--tx);font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh;
+    background:radial-gradient(ellipse at 20% 10%,#2a1456 0,transparent 45%),radial-gradient(ellipse at 85% 80%,#06324f 0,transparent 50%),radial-gradient(ellipse at 60% 30%,#3b0f3f55 0,transparent 40%),#050816;background-attachment:fixed}
+    #stars{position:fixed;inset:0;z-index:-1}
+    header{padding:14px 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);backdrop-filter:blur(8px);position:sticky;top:0;z-index:5;background:#050816cc}
+    h1{margin:0;font-size:20px;letter-spacing:.5px}h1 span{color:var(--ac)}
+    nav{display:flex;gap:6px;flex-wrap:wrap}
+    nav button{background:transparent;color:var(--tx);border:1px solid var(--line);padding:7px 13px;border-radius:20px;cursor:pointer}
+    nav button.on{background:linear-gradient(90deg,#6a5cff,#19c6e0);border-color:transparent}
+    main{padding:18px 22px;max-width:1500px;margin:auto}
+    section{display:none}section.on{display:block}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;backdrop-filter:blur(6px)}
+    .grid2{display:grid;grid-template-columns:1fr 360px;gap:16px}
+    @media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+    #pt{display:grid;grid-template-columns:repeat(18,minmax(44px,1fr));gap:3px;overflow-x:auto}
+    .el{aspect-ratio:1;border-radius:6px;padding:2px 4px;cursor:pointer;font-size:10px;border:1px solid #fff2;transition:.15s;display:flex;flex-direction:column;justify-content:space-between;min-width:44px}
+    .el:hover{transform:scale(1.18);z-index:2;box-shadow:0 0 14px var(--ac)}
+    .el b{font-size:15px}.el small{font-size:8px;white-space:nowrap;overflow:hidden}
+    .legend{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;font-size:12px}
+    .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:middle}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+    th{color:var(--ac)}
+    .tabs{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+    .tabs button{background:#ffffff14;border:0;color:var(--tx);padding:5px 10px;border-radius:8px;cursor:pointer}
+    .tabs button.on{background:#6a5cff}
+    input,select{background:#0b1030;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px}
+    a{color:var(--ac)}
+    #chat{height:380px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px}
+    .m{padding:8px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap;font-size:14px}
+    .u{align-self:flex-end;background:#4b46c9}.b{background:#ffffff18}
+    .opt{display:block;width:100%;margin:4px 0;padding:8px;background:#ffffff12;border:1px solid var(--line);color:var(--tx);border-radius:8px;cursor:pointer;text-align:left}
+    canvas.sim{width:100%;border-radius:12px;background:#02040f;border:1px solid var(--line)}
+    .btn{background:linear-gradient(90deg,#6a5cff,#19c6e0);border:0;color:#fff;padding:8px 14px;border-radius:8px;cursor:pointer}
+    .rx{padding:8px;border-radius:8px;cursor:pointer;border:1px solid var(--line);margin:4px 0;font-family:monospace;font-size:13px}
+    .rx:hover,.rx.on{background:#6a5cff44}
+    #ie-warn{display:none;background:#ff4d4f;color:#fff;padding:12px 20px;text-align:center;font-weight:bold}
+  </style>
+</head>
+<body>
+  <div id="ie-warn">⚠️ Bạn đang mở bằng trình duyệt cũ (Internet Explorer). Vui lòng nhấp chuột phải vào file -> Chọn "Open with" -> Chọn Google Chrome, Microsoft Edge hoặc Cốc Cốc để hiển thị đầy đủ!</div>
+  <canvas id="stars"></canvas>
+  <header>
+    <h1>⚛ Bảng tuần hoàn <span>thông minh</span></h1>
+    <nav id="nav"></nav>
+  </header>
+  <main>
+    <section id="s0">
+      <div class="grid2">
+        <div class="card">
+          <div id="pt"></div>
+          <div class="legend" id="lg"></div>
+          <input id="find" placeholder="Tìm nguyên tố (tên, ký hiệu, số hiệu)..." style="width:100%">
+        </div>
+        <div class="card" id="prof"><p>Chọn một nguyên tố để xem hồ sơ.</p></div>
+      </div>
+    </section>
+
+    <section id="s1">
+      <div class="grid2">
+        <div class="card">
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+            <b>Mô hình nguyên tử 3D:</b><select id="sel"></select><span id="shinfo"></span>
+          </div>
+          <div id="three" style="height:480px;border-radius:12px;overflow:hidden;background:#02040f"></div>
+          <small>Kéo chuột để xoay mô hình. Mỗi vòng là một lớp electron.</small>
+        </div>
+        <div class="card">
+          <b>Mô phỏng phản ứng hóa học</b>
+          <div id="rxl" style="max-height:200px;overflow:auto;margin:8px 0"></div>
+          <canvas id="rc" class="sim" width="520" height="300"></canvas>
+          <p id="rdesc" style="font-size:13px"></p>
+          <button class="btn" onclick="playRx()">▶ Chạy lại</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="s2">
+      <div class="grid2">
+        <div class="card">
+          <b>🤖 Trợ lý AI giải thích & chatbot ôn tập</b>
+          <select id="mode" style="float:right">
+            <option value="gpt">💬 Trợ lý ChatGPT</option>
+            <option value="local" selected>📘 Trợ lý nội bộ (offline)</option>
+          </select>
+          <div style="clear:both;display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+            <input id="key" type="password" placeholder="Khóa API (sk-...)" style="flex:1;min-width:140px">
+            <button class="btn" onclick="saveKey()">Lưu</button>
+            <select id="style">
+              <option value="short">Trả lời ngắn</option>
+              <option value="detail">Giải thích chi tiết</option>
+              <option value="steps">Giải bài tập từng bước</option>
+              <option value="review">Kèm câu hỏi ôn tập</option>
+            </select>
+          </div>
+          <div id="chat"></div>
+          <div style="display:flex;gap:6px;margin-top:8px">
+            <input id="q" style="flex:1" placeholder="Hỏi: Cho biết về sắt / metan là gì...">
+            <button class="btn" onclick="send()">Gửi</button>
+            <button class="btn" onclick="quiz()">Ôn tập</button>
+          </div>
+        </div>
+        <div class="card"><b>Gợi ý câu hỏi</b><div id="sg"></div></div>
+      </div>
+    </section>
+
+    <section id="s3">
+      <div class="card">
+        <b>Kim loại thường dùng (lớp 8-12)</b>
+        <div style="overflow:auto"><table id="tm"></table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <b>Hợp chất hữu cơ tiêu biểu</b>
+        <div style="overflow:auto"><table id="to"></table></div>
+      </div>
+    </section>
+
+    <section id="s4">
+      <div class="grid2">
+        <div class="card">
+          <b>📚 Ngân hàng học liệu STEM (bài giảng - giáo án - bài tập)</b>
+          <select id="gr">
+            <option value="">Tất cả lớp</option>
+            <option>8</option><option>9</option><option>10</option><option>11</option><option>12</option>
+          </select>
+          <table id="tl"></table>
+        </div>
+        <div class="card"><b>🔗 Trang tài liệu học tập môn Hóa</b><ul id="lk"></ul></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    if (window.document.documentMode) {
+      document.getElementById("ie-warn").style.display = "block";
+    }
+  </script>
+  <script>
+    const RAW = "H Hiđro 1.008|He Heli 4.0026|Li Liti 6.94|Be Beri 9.0122|B Bo 10.81|C Cacbon 12.011|N Nitơ 14.007|O Oxi 15.999|F Flo 18.998|Ne Neon 20.180|Na Natri 22.990|Mg Magie 24.305|Al Nhôm 26.982|Si Silic 28.085|P Photpho 30.974|S Lưu huỳnh 32.06|Cl Clo 35.45|Ar Argon 39.948|K Kali 39.098|Ca Canxi 40.078|Sc Scandi 44.956|Ti Titan 47.867|V Vanadi 50.942|Cr Crom 51.996|Mn Mangan 54.938|Fe Sắt 55.845|Co Coban 58.933|Ni Niken 58.693|Cu Đồng 63.546|Zn Kẽm 65.38|Ga Gali 69.723|Ge Gecmani 72.630|As Asen 74.922|Se Selen 78.971|Br Brom 79.904|Kr Krypton 83.798|Rb Rubidi 85.468|Sr Stronti 87.62|Y Ytri 88.906|Zr Zirconi 91.224|Nb Niobi 92.906|Mo Molipden 95.95|Tc Tecneti 98|Ru Rutheni 101.07|Rh Rodi 102.91|Pd Paladi 106.42|Ag Bạc 107.87|Cd Cadimi 112.41|In Indi 114.82|Sn Thiếc 118.71|Sb Antimon 121.76|Te Telu 127.60|I Iot 126.90|Xe Xenon 131.29|Cs Xesi 132.91|Ba Bari 137.33|La Lantan 138.91|Ce Xeri 140.12|Pr Praseodim 140.91|Nd Neodim 144.24|Pm Prometi 145|Sm Samari 150.36|Eu Europi 151.96|Gd Gadolini 157.25|Tb Terbi 158.93|Dy Dysprosi 162.50|Ho Honmi 164.93|Er Erbi 167.26|Tm Tuli 168.93|Yb Ytterbi 173.05|Lu Luteti 174.97|Hf Hafni 178.49|Ta Tantan 180.95|W Vonfram 183.84|Re Reni 186.21|Os Osmi 190.23|Ir Iridi 192.22|Pt Bạch kim 195.08|Au Vàng 196.97|Hg Thủy ngân 200.59|Tl Tali 204.38|Pb Chì 207.2|Bi Bitmut 208.98|Po Poloni 209|At Astatin 210|Rn Radon 222|Fr Franxi 223|Ra Radi 226|Ac Actini 227|Th Thori 232.04|Pa Protactini 231.04|U Urani 238.03|Np Neptuni 237|Pu Plutoni 244|Am Americi 243|Cm Curi 247|Bk Berkeli 247|Cf Californi 251|Es Einsteini 252|Fm Fermi 257|Md Mendelevi 258|No Nobeli 259|Lr Lorenxi 266|Rf Rutherfordi 267|Db Dubni 268|Sg Seaborgi 269|Bh Bohri 270|Hs Hassi 277|Mt Meitneri 278|Ds Darmstadti 281|Rg Roentgeni 282|Cn Copernixi 285|Nh Nihoni 286|Fl Flerovi 289|Mc Moscovi 290|Lv Livermori 293|Ts Tennessin 294|Og Oganesson 294";
+
+    function pos(z) {
+      if (z >= 57 && z <= 71) return [9, z - 54];
+      if (z >= 89 && z <= 103) return [10, z - 86];
+      if (z <= 2) return [1, z === 1 ? 1 : 18];
+      if (z <= 10) return [2, z <= 4 ? z - 2 : z + 8];
+      if (z <= 18) return [3, z <= 12 ? z - 10 : z];
+      if (z <= 36) return [4, z - 18];
+      if (z <= 54) return [5, z - 36];
+      if (z <= 56) return [6, z - 54];
+      if (z <= 86) return [6, z - 68];
+      if (z <= 88) return [7, z - 86];
+      return [7, z - 100];
+    }
+
+    const ORDER = "1s 2s 2p 3s 3p 4s 3d 4p 5s 4d 5p 6s 4f 5d 6p 7s 5f 6d 7p".split(" ");
+    const CAP = { s: 2, p: 6, d: 10, f: 14 };
+    const SPECIAL = {
+      24: [2, 8, 13, 1],
+      29: [2, 8, 18, 1],
+      46: [2, 8, 18, 18],
+      47: [2, 8, 18, 18, 1],
+      79: [2, 8, 18, 32, 18, 1]
+    };
+
+    function shells(z) {
+      if (SPECIAL[z]) return SPECIAL[z];
+      let sh = [0, 0, 0, 0, 0, 0, 0], left = z;
+      for (let s of ORDER) {
+        let n = Math.min(left, CAP[s[1]]);
+        sh[parseInt(s[0]) - 1] += n;
+        left -= n;
+        if (!left) break;
+      }
+      return sh.filter(x => x > 0);
+    }
+
+    function category(z, col) {
+      if (col === 18) return "Khí hiếm";
+      if (z >= 57 && z <= 71) return "Lantanit";
+      if (z >= 89 && z <= 103) return "Actinit";
+      if (z === 1 || [6, 7, 8, 15, 16, 34].includes(z)) return "Phi kim";
+      if (col === 17) return "Halogen";
+      if ([5, 14, 32, 33, 51, 52].includes(z)) return "Á kim";
+      if (col === 1) return "Kim loại kiềm";
+      if (col === 2) return "Kim loại kiềm thổ";
+      if (col >= 3 && col <= 12) return "Kim loại chuyển tiếp";
+      return "Kim loại yếu";
+    }
+
+    const GAS = new Set([1, 2, 7, 8, 9, 10, 17, 18, 36, 54, 86]);
+    const LIQ = new Set([35, 80]);
+    const ELEMENTS = RAW.split("|").map((item, idx) => {
+      let i = idx + 1;
+      let p = item.split(" ");
+      let [r, c] = pos(i);
+      return {
+        z: i, sym: p[0], name: p.slice(1, -1).join(" "), mass: p[p.length - 1],
+        row: r, col: c, cat: category(i, c), shells: shells(i),
+        state: GAS.has(i) ? "Khí" : LIQ.has(i) ? "Lỏng" : "Rắn"
+      };
+    });
+
+    const METALS = {
+      "Na": [0.97, 98, 883, "Trắng bạc, mềm (cắt bằng dao)", "Rất hoạt động: tác dụng mạnh với nước, O2, Cl2; bảo quản ngâm trong dầu hỏa. Hóa trị I.", "Sản xuất NaOH, đèn hơi natri, chất tải nhiệt lò phản ứng", "9, 12"],
+      "Mg": [1.74, 650, 1090, "Trắng bạc, nhẹ", "Cháy sáng chói trong O2, tác dụng axit HCl/H2SO4 loãng, khử được CO2. Hóa trị II.", "Hợp kim nhẹ, pháo hoa, chất khử, phụ gia thực phẩm", "9, 12"],
+      "Al": [2.70, 660, 2467, "Trắng bạc, dẻo, dẫn điện tốt", "Có lớp oxit bảo vệ; tan trong axit, kiềm (giải phóng H2); phản ứng nhiệt nhôm. Hóa trị III.", "Dây điện, vỏ máy bay, đồ gia dụng, hàn đường ray", "9, 12"],
+      "K": [0.86, 63, 759, "Trắng bạc, rất mềm", "Hoạt động mạnh hơn Na, cháy ngọn lửa tím với nước. Hóa trị I.", "Phân bón (KNO3, KCl), thuốc nổ đen", "12"],
+      "Ca": [1.55, 842, 1484, "Trắng bạc, khá mềm", "Tác dụng nước tạo Ca(OH)2 + H2; cháy ngọn lửa đỏ gạch. Hóa trị II.", "Chất khử, vôi, xi măng, thạch cao", "9, 12"],
+      "Fe": [7.87, 1538, 2862, "Xám trắng, có từ tính", "Tác dụng O2 (Fe3O4), Cl2 (FeCl3), HCl (FeCl2); thụ động trong HNO3, H2SO4 đặc nguội. Hóa trị II, III.", "Gang, thép, xây dựng, cơ khí", "8, 9, 12"],
+      "Cu": [8.96, 1085, 2562, "Đỏ, dẻo, dẫn điện nhiệt tốt", "Không tác dụng HCl, H2SO4 loãng; tan trong HNO3, H2SO4 đặc nóng; đẩy Ag khỏi muối. Hóa trị I, II.", "Dây dẫn điện, hợp kim đồng thau/đồng thanh, thiết bị nhiệt", "9, 12"],
+      "Zn": [7.14, 420, 907, "Trắng xanh", "Tác dụng HCl, H2SO4 loãng giải phóng H2; tan trong kiềm. Hóa trị II.", "Mạ chống gỉ (tôn), pin, hợp kim đồng thau", "8, 9, 12"],
+      "Ag": [10.49, 962, 2162, "Trắng sáng, dẫn điện tốt nhất", "Kém hoạt động; tan trong HNO3, H2SO4 đặc; ion Ag+ tạo kết tủa AgCl trắng.", "Trang sức, gương, điện tử, diệt khuẩn", "9, 12"],
+      "Au": [19.32, 1064, 2856, "Vàng, rất dẻo", "Rất trơ; chỉ tan trong nước cường toan.", "Trang sức, điện tử, dự trữ tài sản", "12"],
+      "Pb": [11.34, 328, 1749, "Xám xanh, mềm, nặng", "Tác dụng chậm với axit loãng; muối Pb(II) độc.", "Ắc quy chì, chắn phóng xạ", "12"],
+      "Sn": [7.31, 232, 2602, "Trắng bạc, dẻo", "Tan trong HCl; ít bị oxi hóa; hóa trị II, IV.", "Hàn thiếc, mạ sắt tây, hợp kim đồng thanh", "12"],
+      "Hg": [13.53, -39, 357, "Lỏng, ánh bạc", "Tạo hỗn hống; hơi thủy ngân rất độc.", "Nhiệt kế, đèn huỳnh quang (hạn chế dùng)", "12"],
+      "Ba": [3.51, 727, 1845, "Trắng bạc, mềm", "Tác dụng mạnh với nước; muối BaSO4 kết tủa trắng không tan.", "Nhận biết ion SO4(2-), pháo hoa xanh lục", "12"],
+      "Cr": [7.19, 1907, 2671, "Trắng ánh bạc, cứng nhất", "Bền nhờ lớp oxit; hóa trị II, III, VI.", "Thép không gỉ, mạ crom", "12"],
+      "Ni": [8.91, 1455, 2913, "Trắng bạc, cứng", "Bền với không khí ẩm; tan chậm trong axit loãng.", "Thép không gỉ, pin, mạ niken", "12"],
+      "Mn": [7.21, 1246, 2061, "Xám bạc, giòn", "KMnO4 là chất oxi hóa mạnh; MnO2 xúc tác phân hủy H2O2.", "Thép mangan, pin, chất oxi hóa", "12"]
+    };
+
+    const ORGANIC = [
+      ["Metan", "CH4", "Ankan", "Khí không màu, không mùi; cháy cho ngọn lửa xanh; phản ứng thế với Cl2 (ánh sáng).", "Khí đốt, nhiên liệu, sản xuất H2", "9, 11"],
+      ["Etilen", "C2H4", "Anken", "Khí; có liên kết đôi, cộng Br2, trùng hợp tạo PE.", "Sản xuất nhựa PE, thúc chín trái cây", "9, 11"],
+      ["Axetilen", "C2H2", "Ankin", "Khí; có liên kết ba; cộng Br2, cháy sáng nhiệt độ cao.", "Đèn xì hàn cắt kim loại", "9, 11"],
+      ["Benzen", "C6H6", "Aren", "Lỏng, mùi đặc trưng, độc; thế Br2 (xúc tác Fe), không làm mất màu nước brom.", "Dung môi, sản xuất nhựa, thuốc nhuộm", "9, 11"],
+      ["Etanol", "C2H5OH", "Ancol", "Lỏng, tan vô hạn trong nước; tác dụng Na; cháy; lên men giấm.", "Nhiên liệu, dung môi, đồ uống, sát khuẩn", "9, 11"],
+      ["Axit axetic", "CH3COOH", "Axit cacboxylic", "Vị chua, axit yếu; tác dụng kim loại, bazơ, CaCO3; este hóa.", "Giấm ăn, sản xuất este, tơ nhân tạo", "9, 11"],
+      ["Etyl axetat", "CH3COOC2H5", "Este", "Lỏng, mùi thơm; thủy phân trong axit/kiềm (xà phòng hóa).", "Dung môi, hương liệu", "12"],
+      ["Glucozơ", "C6H12O6", "Cacbohiđrat", "Rắn, tan nước, vị ngọt; tráng bạc, lên men rượu.", "Dinh dưỡng, truyền dịch, tráng gương", "9, 12"],
+      ["Glyxin", "H2N-CH2-COOH", "Amino axit", "Lưỡng tính; tạo liên kết peptit.", "Cơ sở cấu tạo protein", "12"],
+      ["Polietilen (PE)", "(-CH2-CH2-)n", "Polime", "Dẻo, bền hóa học, cách điện.", "Túi nilon, màng bọc, ống nhựa", "9, 12"]
+    ];
+
+    const REACTIONS = [
+      ["2Na + 2H2O → 2NaOH + H2↑", "Na chạy trên mặt nước, tan dần, khí H2 thoát ra; dung dịch làm phenolphtalein hóa hồng.", ["Na", "H", "O"], "gas"],
+      ["Fe + CuSO4 → FeSO4 + Cu↓", "Dung dịch xanh nhạt dần, kim loại đồng đỏ bám vào đinh sắt.", ["Fe", "Cu", "S", "O"], "ppt"],
+      ["2Mg + O2 → 2MgO", "Magie cháy sáng chói, tạo chất rắn màu trắng.", ["Mg", "O"], "fire"],
+      ["Zn + 2HCl → ZnCl2 + H2↑", "Kẽm tan, sủi bọt khí H2.", ["Zn", "H", "Cl"], "gas"],
+      ["4Al + 3O2 → 2Al2O3", "Nhôm cháy sáng, tạo lớp oxit trắng bền.", ["Al", "O"], "fire"],
+      ["2H2 + O2 → 2H2O", "Hiđro cháy ngọn lửa xanh nhạt, tạo nước; hỗn hợp 2:1 gây nổ.", ["H", "O"], "fire"],
+      ["CaCO3 + 2HCl → CaCl2 + H2O + CO2↑", "Đá vôi tan, sủi bọt khí CO2 (làm đục nước vôi trong).", ["Ca", "C", "O", "Cl", "H"], "gas"],
+      ["NaOH + HCl → NaCl + H2O", "Phản ứng trung hòa, tỏa nhiệt, tạo muối ăn.", ["Na", "O", "H", "Cl"], "mix"],
+      ["AgNO3 + NaCl → AgCl↓ + NaNO3", "Xuất hiện kết tủa trắng AgCl (hóa đen ngoài ánh sáng).", ["Ag", "N", "O", "Na", "Cl"], "ppt"],
+      ["2Fe + 3Cl2 → 2FeCl3", "Sắt nung nóng cháy sáng trong khí clo, khói nâu đỏ FeCl3.", ["Fe", "Cl"], "fire"],
+      ["Cu + 2AgNO3 → Cu(NO3)2 + 2Ag↓", "Đồng đẩy bạc: dung dịch xanh lam, bạc trắng bám vào dây đồng.", ["Cu", "Ag", "N", "O"], "ppt"],
+      ["CH4 + 2O2 → CO2 + 2H2O", "Metan cháy ngọn lửa xanh, tỏa nhiều nhiệt.", ["C", "H", "O"], "fire"],
+      ["C2H4 + Br2 → C2H4Br2", "Etilen làm mất màu dung dịch brom (phản ứng cộng).", ["C", "H", "Br"], "mix"],
+      ["CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O", "Este hóa (H2SO4 đặc, đun nóng): tạo este mùi thơm.", ["C", "H", "O"], "mix"],
+      ["C6H12O6 → 2C2H5OH + 2CO2↑", "Lên men rượu glucozơ (enzim), có khí CO2.", ["C", "H", "O"], "gas"]
+    ];
+
+    const RES_LINKS = [
+      ["PhET - Mô phỏng Hóa học (tiếng Việt)", "https://phet.colorado.edu/vi/simulations/filter?subjects=chemistry&type=html"],
+      ["Ptable - Bảng tuần hoàn tương tác", "https://ptable.com/?lang=vi"],
+      ["Khan Academy - Chemistry", "https://www.khanacademy.org/science/chemistry"],
+      ["LibreTexts Chemistry", "https://chem.libretexts.org"],
+      ["RSC Education - Học liệu hóa học", "https://edu.rsc.org"],
+      ["HOC247 - Hóa học THCS-THPT", "https://hoc247.net"],
+      ["VietJack - Giải bài tập, lý thuyết", "https://vietjack.com"],
+      ["Loigiaihay.com", "https://loigiaihay.com"],
+      ["OLM.vn - Học trực tuyến", "https://olm.vn"]
+    ];
+
+    const PHET = "https://phet.colorado.edu/vi/simulations/";
+    const LESSONS = [
+      ["8", "Nguyên tử, cấu tạo nguyên tử", "Bài giảng", PHET + "build-an-atom"],
+      ["8", "Cân bằng phương trình hóa học", "Bài tập", PHET + "balancing-chemical-equations"],
+      ["8", "Chất phản ứng, sản phẩm, chất dư", "Bài giảng", PHET + "reactants-products-and-leftovers"],
+      ["8", "Giáo án Hóa 8 (tham khảo)", "Giáo án", "https://hoc247.net"],
+      ["9", "Tính chất kim loại, dãy hoạt động hóa học", "Bài tập", "https://vietjack.com"],
+      ["9", "Hiđrocacbon và dẫn xuất", "Giáo án", "https://loigiaihay.com"],
+      ["10", "Liên kết hóa học, hình dạng phân tử", "Bài giảng", PHET + "molecule-shapes"],
+      ["10", "Bảng tuần hoàn, định luật tuần hoàn", "Bài giảng", "https://ptable.com/?lang=vi"],
+      ["11", "Dung dịch axit - bazơ, thang pH", "Bài giảng", PHET + "ph-scale"],
+      ["11", "Axit-bazơ trong dung dịch", "Bài tập", PHET + "acid-base-solutions"],
+      ["12", "Nồng độ mol dung dịch", "Bài tập", PHET + "molarity"],
+      ["12", "Este, lipit, cacbohiđrat, polime", "Giáo án", "https://olm.vn"],
+      ["12", "Đại cương kim loại", "Bài tập", "https://hoc247.net"]
+    ];
+
+    const D = { elements: ELEMENTS, metals: METALS, organic: ORGANIC, reactions: REACTIONS, links: RES_LINKS, lessons: LESSONS };
+
+    function lastShell(shells) {
+      return shells[shells.length - 1];
+    }
+
+    function findElement(q) {
+      let ql = q.toLowerCase();
+      for (let e of ELEMENTS) {
+        if (ql.includes(e.name.toLowerCase())) return e;
+      }
+      let words = q.match(/[A-Za-z][a-z]?/g) || [];
+      for (let w of words) {
+        for (let e of ELEMENTS) {
+          if (e.sym === w) return e;
+        }
+      }
+      let m = q.match(/\b(\d{1,3})\b/);
+      if (m && parseInt(m[1]) >= 1 && parseInt(m[1]) <= 118) {
+        return ELEMENTS[parseInt(m[1]) - 1];
+      }
+      return null;
+    }
+
+    function localAsk(q) {
+      let e = findElement(q);
+      let ql = q.toLowerCase();
+      if (["phản ứng", "pt", "phương trình"].some(k => ql.includes(k)) && !e) {
+        return "Một số phản ứng tiêu biểu:\n" + REACTIONS.slice(0, 6).map(r => "• " + r[0]).join("\n") + "\nHãy mở tab «Mô phỏng 3D & Phản ứng» để xem mô phỏng.";
+      }
+      if (e) {
+        let outer = lastShell(e.shells);
+        let s = `${e.name} (${e.sym}), Z = ${e.z}, M ≈ ${e.mass}. Nhóm ${e.col}, chu kì ${e.row < 9 ? e.row : 'f-block'}; loại: ${e.cat}; trạng thái: ${e.state}. Cấu hình lớp e: ${e.shells.join('-')} (${outer} e lớp ngoài cùng).`;
+        if (["Kim loại kiềm", "Kim loại kiềm thổ"].includes(e.cat) || e.cat.startsWith("Kim loại")) {
+          s += ` Có ${outer} e ngoài cùng nên dễ nhường e tạo ion dương.`;
+        } else if (["Halogen", "Phi kim"].includes(e.cat)) {
+          s += " Có xu hướng nhận e tạo ion âm hoặc dùng chung e.";
+        } else if (e.cat === "Khí hiếm") {
+          s += " Lớp ngoài cùng bền vững nên rất trơ.";
+        }
+        if (METALS[e.sym]) {
+          let m = METALS[e.sym];
+          s += `\nTính chất vật lí: ${m[3]}, D = ${m[0]} g/cm³, t°nc = ${m[1]}°C, t°s = ${m[2]}°C.\nTính chất hóa học: ${m[4]}\nỨng dụng: ${m[5]}.`;
+        }
+        let rs = REACTIONS.filter(r => r[2].includes(e.sym)).map(r => r[0]);
+        if (rs.length) s += "\nPhản ứng liên quan: " + rs.slice(0, 3).join("; ");
+        return s;
+      }
+      for (let o of ORGANIC) {
+        if (ql.includes(o[0].toLowerCase().split(" ")[0])) {
+          return `${o[0]} (${o[1]}) - ${o[2]}. ${o[3]} Ứng dụng: ${o[4]}.`;
+        }
+      }
+      return "Mình chưa hiểu câu hỏi. Hãy thử: «Cho biết về sắt», «Fe có mấy electron lớp ngoài?», «metan là gì», hoặc bấm «Ôn tập» để làm trắc nghiệm.";
+    }
+
+    function generateQuiz() {
+      let pool = ELEMENTS.slice(0, 86);
+      let e = pool[Math.floor(Math.random() * pool.length)];
+      let t = Math.floor(Math.random() * 4);
+      const sample = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+      const pick = fn => sample([...new Set(pool.filter(x => fn(x) !== fn(e)).map(fn))], 3);
+      let q, a, w;
+      if (t === 0) {
+        q = `Ký hiệu hóa học của ${e.name} là gì?`; a = e.sym; w = pick(x => x.sym);
+      } else if (t === 1) {
+        q = `Nguyên tố có số hiệu nguyên tử ${e.z} là:`; a = e.name; w = pick(x => x.name);
+      } else if (t === 2) {
+        q = `${e.name} thuộc loại nào?`; a = e.cat;
+        w = sample(["Kim loại kiềm", "Halogen", "Khí hiếm", "Phi kim", "Kim loại chuyển tiếp", "Á kim"].filter(c => c !== e.cat), 3);
+      } else {
+        let outer = lastShell(e.shells);
+        q = `${e.name} có bao nhiêu electron ở lớp ngoài cùng?`; a = String(outer);
+        w = sample([1, 2, 3, 4, 5, 6, 7, 8].filter(i => i !== outer).map(String), 3);
+      }
+      let opts = sample([...w, a], 4);
+      return { q, opts, ans: a, exp: `${e.name} (${e.sym}), Z=${e.z}, lớp e: ${e.shells.join('-')}.` };
+    }
+
+    let API_KEY = "";
+    try { API_KEY = localStorage.getItem("openai_api_key") || ""; } catch (err) {}
+    const STYLES = {
+      short: "Trả lời ngắn gọn, tối đa 5 câu.",
+      detail: "Giải thích chi tiết, có ví dụ và phương trình hóa học minh họa.",
+      steps: "Với bài tập, giải từng bước, ghi rõ công thức và đơn vị, cuối cùng nêu đáp án.",
+      review: "Trả lời xong, đặt thêm 1 câu hỏi ôn tập ngắn để học sinh tự kiểm tra."
+    };
+
+    async function callGPT(msgs, sym, style) {
+      if (!API_KEY) {
+        return "Chưa có khóa API. Hãy dán khóa (bắt đầu bằng sk-) vào ô «Khóa API» phía trên khung chat rồi bấm Lưu, hoặc chọn chế độ «Trợ lý nội bộ (offline)».";
+      }
+      let sysmsg = "Bạn là trợ lý ảo Hóa học THCS-THPT (lớp 8-12) trong ứng dụng Bảng tuần hoàn thông minh. " +
+                   "Trả lời bằng tiếng Việt, ngắn gọn, chính xác, có ví dụ và phương trình hóa học khi cần; " +
+                   "giải thích từng bước với bài tập. Nếu không chắc, hãy nói rõ. " + (STYLES[style] || STYLES.short);
+      let e = ELEMENTS.find(x => x.sym === sym);
+      if (e) {
+        sysmsg += ` Học sinh đang xem nguyên tố ${e.name} (${e.sym}), Z=${e.z}, lớp e: ${e.shells.join('-')}.`;
+      }
+      let clean = msgs.slice(-12).map(m => ({ role: m.role, content: String(m.content).slice(0, 2000) }));
+      try {
+        let res = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + API_KEY },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [{ role: "system", content: sysmsg }, ...clean]
+          })
+        });
+        let data = await res.json();
+        if (!res.ok) return `Lỗi từ OpenAI (mã ${res.status}): ${data.error?.message || ""}`;
+        return data.choices[0].message.content;
+      } catch (ex) {
+        return "Không kết nối được OpenAI: " + ex.message;
+      }
+    }
+
+    const $ = id => document.getElementById(id);
+    let CUR = null;
+    const COL = {
+      "Phi kim": "#2e9e6b", "Khí hiếm": "#8a55d6", "Kim loại kiềm": "#d4573b",
+      "Kim loại kiềm thổ": "#d98a2b", "Kim loại chuyển tiếp": "#3b7fd4",
+      "Kim loại yếu": "#4aa6a6", "Á kim": "#a0a335", "Halogen": "#c9479b",
+      "Lantanit": "#5f6fd0", "Actinit": "#a24f8f"
+    };
+    const TABS = ["Bảng tuần hoàn", "Mô phỏng 3D & Phản ứng", "Trợ lý AI & Ôn tập", "Kim loại & Hữu cơ", "Học liệu STEM"];
+
+    TABS.forEach((t, i) => {
+      const b = document.createElement("button");
+      b.textContent = t;
+      b.onclick = () => show(i);
+      $("nav").append(b);
+    });
+
+    function show(i) {
+      document.querySelectorAll("section").forEach((s, j) => s.classList.toggle("on", i == j));
+      [...$("nav").children].forEach((b, j) => b.classList.toggle("on", i == j));
+      if (i == 1) initThree();
+    }
+
+    // Nền sao
+    (function () {
+      const c = $("stars"), x = c.getContext("2d");
+      let S = [];
+      function r() {
+        c.width = innerWidth; c.height = innerHeight;
+        S = Array.from({ length: 180 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 1.4 + .2, p: Math.random() * 6 }));
+      }
+      r(); onresize = r;
+      (function f(t) {
+        x.clearRect(0, 0, c.width, c.height);
+        S.forEach(s => {
+          x.globalAlpha = .4 + .6 * Math.abs(Math.sin(t / 1200 + s.p));
+          x.fillStyle = "#fff"; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill();
+        });
+        requestAnimationFrame(f);
+      })(0);
+    })();
+
+    function build() {
+      const pt = $("pt"); pt.innerHTML = "";
+      D.elements.forEach(e => {
+        const d = document.createElement("div");
+        d.className = "el";
+        d.style.gridRow = e.row;
+        d.style.gridColumn = e.col;
+        if (e.row >= 9) d.style.marginTop = e.row == 9 ? "14px" : "0";
+        d.style.background = COL[e.cat] + "cc";
+        d.innerHTML = `<span>${e.z}</span><b>${e.sym}</b><small>${e.name}</small>`;
+        d.onclick = () => profile(e);
+        d.dataset.k = (e.name + e.sym + e.z).toLowerCase();
+        pt.append(d);
+      });
+      $("lg").innerHTML = Object.entries(COL).map(([k, v]) => `<span><i style="background:${v}"></i>${k}</span>`).join("");
+      $("find").oninput = ev => {
+        const v = ev.target.value.toLowerCase();
+        document.querySelectorAll(".el").forEach(el => el.style.opacity = !v || el.dataset.k.includes(v) ? 1 : .15);
+      };
+      $("sel").innerHTML = D.elements.map(e => `<option value="${e.z}">${e.z} - ${e.name} (${e.sym})</option>`).join("");
+      $("sel").onchange = () => setAtom(D.elements[$("sel").value - 1]);
+      $("rxl").innerHTML = "";
+      D.reactions.forEach((r, i) => {
+        const d = document.createElement("div");
+        d.className = "rx";
+        d.textContent = r[0];
+        d.onclick = () => {
+          RX = i;
+          [...$("rxl").children].forEach((c, j) => c.classList.toggle("on", i == j));
+          playRx();
+        };
+        $("rxl").append(d);
+      });
+      $("tm").innerHTML = "<tr><th>Kim loại</th><th>D (g/cm³)</th><th>t°nc</th><th>t°s</th><th>Ngoại hình</th><th>Tính chất hóa học</th><th>Ứng dụng</th><th>Lớp</th></tr>" +
+        Object.entries(D.metals).map(([s, m]) => {
+          const e = D.elements.find(x => x.sym == s);
+          return `<tr><td><b>${e.name} (${s})</b></td><td>${m[0]}</td><td>${m[1]}°C</td><td>${m[2]}°C</td><td>${m[3]}</td><td>${m[4]}</td><td>${m[5]}</td><td>${m[6]}</td></tr>`;
+        }).join("");
+      $("to").innerHTML = "<tr><th>Tên</th><th>CTPT</th><th>Loại</th><th>Tính chất</th><th>Ứng dụng</th><th>Lớp</th></tr>" +
+        D.organic.map(o => `<tr><td><b>${o[0]}</b></td><td>${o[1]}</td><td>${o[2]}</td><td>${o[3]}</td><td>${o[4]}</td><td>${o[5]}</td></tr>`).join("");
+      const tl = () => {
+        const g = $("gr").value;
+        $("tl").innerHTML = "<tr><th>Lớp</th><th>Nội dung</th><th>Loại</th><th>Link</th></tr>" +
+          D.lessons.filter(l => !g || l[0] == g).map(l => `<tr><td>${l[0]}</td><td>${l[1]}</td><td>${l[2]}</td><td><a target="_blank" rel="noopener" href="${l[3]}">Mở</a></td></tr>`).join("");
+      };
+      $("gr").onchange = tl; tl();
+      $("lk").innerHTML = D.links.map(l => `<li style="margin:6px 0"><a target="_blank" rel="noopener" href="${l[1]}">${l[0]}</a></li>`).join("");
+      $("sg").innerHTML = ["Cho biết về sắt", "Natri có mấy e lớp ngoài?", "Oxi (O) là gì?", "Nêu một số phản ứng", "etanol là gì", "Cho biết về nguyên tố 29"]
+        .map(s => `<button class="opt" onclick="$('q').value='${s}';send()">${s}</button>`).join("");
+    }
+
+    function profile(e) {
+      CUR = e;
+      const m = D.metals[e.sym];
+      const rs = D.reactions.filter(r => r[2].includes(e.sym));
+      const outer = lastShell(e.shells);
+      const tabs = {
+        "Cơ bản": `<table><tr><td>Số hiệu Z</td><td>${e.z}</td></tr><tr><td>Khối lượng nguyên tử</td><td>${e.mass}</td></tr><tr><td>Nhóm / Chu kì</td><td>${e.col} / ${e.row >= 9 ? "f-block" : e.row}</td></tr><tr><td>Loại</td><td>${e.cat}</td></tr><tr><td>Lớp electron</td><td>${e.shells.join("-")}</td></tr><tr><td>Electron lớp ngoài</td><td>${outer}</td></tr></table>`,
+        "Vật lí": m ? `<table><tr><td>Trạng thái</td><td>${e.state}</td></tr><tr><td>Ngoại hình</td><td>${m[3]}</td></tr><tr><td>Khối lượng riêng</td><td>${m[0]} g/cm³</td></tr><tr><td>Nhiệt độ nóng chảy</td><td>${m[1]}°C</td></tr><tr><td>Nhiệt độ sôi</td><td>${m[2]}°C</td></tr></table>` : `<p>Trạng thái ở điều kiện thường: <b>${e.state}</b>.<br><small>Dữ liệu chi tiết đang được bổ sung.</small></p>`,
+        "Hóa học": `<p>${m ? m[4] : "Dựa vào " + outer + " electron lớp ngoài: " + (e.cat.includes("Kim loại") ? "xu hướng nhường electron tạo cation." : e.cat == "Khí hiếm" ? "rất trơ về hóa học." : "xu hướng nhận hoặc dùng chung electron.")}</p>`,
+        "Phản ứng": rs.length ? rs.map(r => `<div class="rx" onclick="goRx('${r[0].replace(/'/g, "")}')">${r[0]}</div>`).join("") : "<p>Chưa có phản ứng trong ngân hàng dữ liệu.</p>",
+        "Ứng dụng": `<p>${m ? m[5] : "Đang cập nhật."}</p>`
+      };
+      const k = Object.keys(tabs);
+      $("prof").innerHTML = `<h2 style="margin:0;color:${COL[e.cat]}">${e.sym} <small style="color:var(--tx)">${e.name}</small></h2><div class="tabs">${k.map((t, i) => `<button class="${i ? "" : "on"}" data-t="${t}">${t}</button>`).join("")}</div><div id="pc">${tabs[k[0]]}</div><button class="btn" style="margin-top:10px" onclick="go3d(${e.z})">Xem mô hình 3D</button>`;
+      $("prof").querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+        $("prof").querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
+        b.classList.add("on");
+        $("pc").innerHTML = tabs[b.dataset.t];
+      });
+    }
+
+    function go3d(z) { show(1); $("sel").value = z; setAtom(D.elements[z - 1]); }
+    function goRx(eq) {
+      show(1);
+      RX = D.reactions.findIndex(r => r[0].replace(/'/g, "") == eq);
+      [...$("rxl").children].forEach((c, j) => c.classList.toggle("on", j == RX));
+      playRx();
+    }
+
+    // 3D
+    let TH = null;
+    function initThree() {
+      if (TH) return;
+      if (typeof THREE === "undefined") {
+        $("three").innerHTML = "<p style='padding:20px;color:#ffb3b3'>Không tải được thư viện đồ họa 3D (Three.js). Hãy kiểm tra kết nối Internet của bạn và tải lại trang.</p>";
+        return;
+      }
+      const el = $("three"), w = el.clientWidth || 600, h = 480;
+      const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, w / h, .1, 1000);
+      cam.position.set(0, 0, 26);
+      const rd = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      rd.setSize(w, h); el.append(rd.domElement);
+      sc.add(new THREE.AmbientLight(0xffffff, .6));
+      const pl = new THREE.PointLight(0xffffff, 1.2);
+      pl.position.set(10, 10, 20); sc.add(pl);
+      const g = new THREE.Group(); sc.add(g);
+      TH = { sc, cam, rd, g, es: [] };
+      let down = false, px = 0, py = 0;
+      rd.domElement.onmousedown = e => { down = true; px = e.clientX; py = e.clientY; };
+      onmouseup = () => down = false;
+      onmousemove = e => {
+        if (down) {
+          g.rotation.y += (e.clientX - px) * .01;
+          g.rotation.x += (e.clientY - py) * .01;
+          px = e.clientX; py = e.clientY;
+        }
+      };
+      (function an() {
+        requestAnimationFrame(an);
+        TH.es.forEach(o => { o.a += o.sp; o.m.position.set(Math.cos(o.a) * o.r, Math.sin(o.a) * o.r, 0); });
+        rd.render(sc, cam);
+      })();
+      setAtom(CUR || D.elements[0]);
+      $("sel").value = (CUR || D.elements[0]).z;
+    }
+
+    function setAtom(e) {
+      if (!TH) return;
+      const g = TH.g;
+      while (g.children.length) g.remove(g.children[0]);
+      TH.es = [];
+      const nuc = new THREE.Mesh(new THREE.SphereGeometry(1.4, 24, 24), new THREE.MeshPhongMaterial({ color: 0xff7a45, emissive: 0x552200 }));
+      g.add(nuc);
+      e.shells.forEach((n, i) => {
+        const r = 3 + i * 2.2, tilt = new THREE.Group();
+        tilt.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+        g.add(tilt);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .03, 8, 90), new THREE.MeshBasicMaterial({ color: 0x7cf3ff, transparent: true, opacity: .35 }));
+        tilt.add(ring);
+        for (let k = 0; k < n; k++) {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(.28, 12, 12), new THREE.MeshPhongMaterial({ color: 0x4fd8ff, emissive: 0x0a4a66 }));
+          tilt.add(m);
+          TH.es.push({ m, r, a: k / n * 6.283, sp: .03 / (1 + i * .6) });
+        }
+      });
+      $("shinfo").textContent = `${e.name}: ${e.shells.join("-")} (${e.z} electron)`;
+      CUR = e;
+    }
+
+    // Phản ứng 2D
+    let RX = 0, anim = null;
+    function parse(eq) {
+      const [l, r] = eq.split(/→|⇌/);
+      const f = s => s.split(" + ").map(t => t.trim().replace(/^\d+/, "").replace(/[↑↓]/g, ""));
+      return [f(l), f(r)];
+    }
+
+    function playRx() {
+      const R = D.reactions[RX];
+      $("rdesc").textContent = R[1];
+      const [A, B] = parse(R[0]);
+      const c = $("rc"), x = c.getContext("2d");
+      cancelAnimationFrame(anim);
+      let t = 0;
+      const P = A.map((n, i) => ({ n, x: i % 2 ? 500 : 20, y: 60 + i * 70, c: `hsl(${i * 70 + 190},80%,60%)` }));
+      const Q = B.map((n, i) => ({ n, a: i / B.length * 6.28, c: `hsl(${i * 70 + 20},85%,60%)` }));
+      (function f() {
+        t++; x.clearRect(0, 0, 520, 300); x.font = "bold 15px sans-serif"; x.textAlign = "center";
+        if (t < 110) {
+          P.forEach(p => {
+            const tx = 260, k = t / 110;
+            const px = p.x + (tx - p.x) * k, py = p.y + (150 - p.y) * k;
+            x.fillStyle = p.c; x.beginPath(); x.arc(px, py, 24, 0, 7); x.fill();
+            x.fillStyle = "#000"; x.fillText(p.n, px, py + 5);
+          });
+          x.fillStyle = "#fff"; x.fillText("Chất phản ứng", 260, 25);
+        } else {
+          const k = Math.min((t - 110) / 90, 1);
+          if (t < 130) {
+            x.fillStyle = `rgba(255,255,200,${1 - (t - 110) / 20})`;
+            x.beginPath(); x.arc(260, 150, 60 + (t - 110) * 3, 0, 7); x.fill();
+          }
+          if (R[3] == "fire" && t < 200) {
+            x.fillStyle = "rgba(255,150,40,.35)";
+            x.beginPath(); x.arc(260, 150, 70 + Math.sin(t / 3) * 8, 0, 7); x.fill();
+          }
+          Q.forEach(q => {
+            const px = 260 + Math.cos(q.a) * 110 * k, py = 150 + Math.sin(q.a) * 70 * k;
+            x.fillStyle = q.c; x.beginPath(); x.arc(px, py, 26, 0, 7); x.fill();
+            x.fillStyle = "#000"; x.fillText(q.n, px, py + 5);
+          });
+          if (R[3] == "gas") {
+            for (let i = 0; i < 14; i++) {
+              const yy = 300 - ((t * 2 + i * 37) % 260);
+              x.strokeStyle = "#bfefff"; x.beginPath(); x.arc(180 + i * 13, yy, 3 + i % 3, 0, 7); x.stroke();
+            }
+          }
+          if (R[3] == "ppt") {
+            x.fillStyle = "#e8e8e8";
+            for (let i = 0; i < 30; i++) x.fillRect(150 + i * 7, 285 - (i % 4) * 4, 5, 5);
+          }
+          x.fillStyle = "#fff"; x.fillText("Sản phẩm", 260, 25);
+        }
+        if (t < 300) anim = requestAnimationFrame(f);
+      })();
+    }
+
+    // Chatbot
+    function bot(t) {
+      const d = document.createElement("div");
+      d.className = "m b"; d.textContent = t;
+      $("chat").append(d); $("chat").scrollTop = 1e9;
+      return d;
+    }
+
+    function usr(t) {
+      const d = document.createElement("div");
+      d.className = "m u"; d.textContent = t;
+      $("chat").append(d); $("chat").scrollTop = 1e9;
+    }
+
+    let HIST = [];
+    function saveKey() {
+      API_KEY = $("key").value.trim();
+      try {
+        if (API_KEY) localStorage.setItem("openai_api_key", API_KEY);
+        else localStorage.removeItem("openai_api_key");
+      } catch (err) {}
+      bot(API_KEY ? "Đã lưu khóa API vào trình duyệt." : "Đã xóa khóa API.");
+      $("key").value = "";
+    }
+
+    async function send() {
+      const v = $("q").value.trim();
+      if (!v) return;
+      usr(v);
+      $("q").value = "";
+      if ($("mode").value == "local") {
+        bot(localAsk(v));
+        return;
+      }
+      HIST.push({ role: "user", content: v });
+      const w = bot("⏳ ChatGPT đang trả lời...");
+      const reply = await callGPT(HIST, CUR ? CUR.sym : "", $("style").value);
+      w.textContent = reply;
+      HIST.push({ role: "assistant", content: reply });
+    }
+
+    function quiz() {
+      const q = generateQuiz();
+      const d = bot(q.q);
+      q.opts.forEach(o => {
+        const b = document.createElement("button");
+        b.className = "opt";
+        b.textContent = o;
+        b.onclick = () => {
+          d.querySelectorAll("button").forEach(x => x.disabled = true);
+          usr(o);
+          bot((o == q.ans ? "✅ Chính xác! " : "❌ Chưa đúng. Đáp án: " + q.ans + ". ") + q.exp);
+        };
+        d.append(b);
+      });
+    }
+
+    $("q").addEventListener("keydown", e => { if (e.key == "Enter") send(); });
+
+    build();
+    show(0);
+    bot("Xin chào! Mình là trợ lý hóa học. Hỏi mình về một nguyên tố, hoặc bấm «Ôn tập» để luyện trắc nghiệm.");
+  </script>
+</body>
+</html>
